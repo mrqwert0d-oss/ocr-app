@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>مستخرج النصوص من الصور (OCR)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 18px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .lang-select {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    main {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 24px 16px;
+      text-align: center;
+      transition: 0.2s;
+      background: #fcfdff;
+    }
+    .drop-zone.dragover {
+      border-color: var(--primary);
+      background: #eef2ff;
+    }
+    .drop-zone h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+    .drop-zone p {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 340px;
+      margin: 0 auto;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.15s;
+      width: 100%;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:active, .btn-primary:hover { background: var(--primary-hover); }
+    .btn-emerald {
+      background: var(--emerald);
+      color: #fff;
+    }
+    .btn-emerald:active, .btn-emerald:hover { background: var(--emerald-hover); }
+    .btn-outline {
+      background: #f8fafc;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      font-size: 13px;
+      width: auto;
+    }
+    .preview-box {
+      display: none;
+      margin-top: 14px;
+      text-align: center;
+    }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #f1f5f9;
+    }
+    .status-bar {
+      display: none;
+      margin-top: 14px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #dbeafe;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.2s;
+    }
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .result-header h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    textarea {
+      width: 100%;
+      min-height: 190px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      line-height: 1.7;
+      resize: vertical;
+      background: #f8fafc;
+      color: var(--text);
+      outline: none;
+    }
+    textarea:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+    .links-box {
+      display: none;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .links-box h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--primary);
+    }
+    .link-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      direction: ltr;
+    }
+    .link-item span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #1e293b;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      transition: transform 0.25s ease;
+      z-index: 100;
+      text-align: center;
+      max-width: 90%;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { background: #dc2626; }
+    .toast.success { background: #059669; }
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 50;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal video {
+      width: 100%;
+      max-width: 480px;
+      border-radius: 16px;
+      background: #000;
+      max-height: 65vh;
+    }
+    .modal-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      width: 100%;
+      max-width: 480px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">OCR</div>
+      <div>
+        <h1>مستخرج النصوص من الصور</h1>
+        <p>استخراج فوري وقابل للنسخ</p>
+      </div>
+    </div>
+    <select id="langSelect" class="lang-select" aria-label="اختر اللغة">
+      <option value="ara+eng" selected>عربي + إنجليزي</option>
+      <option value="ara">عربي فقط</option>
+      <option value="eng">إنجليزي فقط</option>
+    </select>
+  </header>
+
+  <main>
+    <section class="card">
+      <div id="dropZone" class="drop-zone">
+        <h2>اختر صورة لاستخراج النص</h2>
+        <p>اختر صورة من المعرض، أو التقط صورة بالكاميرا، أو الصقها مباشرة (Ctrl+V)</p>
+        <div class="btn-group">
+          <button type="button" id="galleryBtn" class="btn btn-primary">📁 اختيار صورة من الجهاز</button>
+          <button type="button" id="cameraBtn" class="btn btn-emerald">📷 تصوير بالكاميرا</button>
+        </div>
+        <input type="file" id="galleryInput" accept="image/*" hidden />
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+      </div>
+
+      <div id="previewBox" class="preview-box">
+        <img id="previewImg" alt="معاينة الصورة" />
+      </div>
+
+      <div id="statusBar" class="status-bar">
+        <div class="status-top">
+          <span id="statusText">جاري تجهيز الصورة...</span>
+          <span id="statusPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="result-header">
+        <h3>النص المستخرج</h3>
+        <div class="actions-row">
+          <button type="button" id="copyBtn" class="btn btn-primary" style="width:auto; padding:9px 14px; font-size:13px;">📋 نسخ النص</button>
+          <button type="button" id="downloadBtn" class="btn btn-outline">⬇️ حفظ TXT</button>
+          <button type="button" id="clearBtn" class="btn btn-outline">🗑️ مسح</button>
+        </div>
+      </div>
+      <textarea id="outputText" placeholder="...سيظهر النص المستخرج هنا تلقائياً" dir="auto"></textarea>
+
+      <div id="linksBox" class="links-box">
+        <h4>🔗 الروابط المستخرجة من الصورة:</h4>
+        <div id="linksList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="cameraModal" class="modal">
+    <video id="cameraVideo" autoplay playsinline></video>
+    <div class="modal-controls">
+      <button type="button" id="snapBtn" class="btn btn-emerald">📸 التقاط الصورة</button>
+      <button type="button" id="switchCamBtn" class="btn btn-outline">🔄 تبديل</button>
+      <button type="button" id="closeCamBtn" class="btn btn-outline">✖️ إغلاق</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const galleryBtn = document.getElementById('galleryBtn');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const galleryInput = document.getElementById('galleryInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const dropZone = document.getElementById('dropZone');
+    const previewBox = document.getElementById('previewBox');
+    const previewImg = document.getElementById('previewImg');
+    const statusBar = document.getElementById('statusBar');
+    const statusText = document.getElementById('statusText');
+    const statusPct = document.getElementById('statusPct');
+    const progressFill = document.getElementById('progressFill');
+    const outputText = document.getElementById('outputText');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const langSelect = document.getElementById('langSelect');
+    const linksBox = document.getElementById('linksBox');
+    const linksList = document.getElementById('linksList');
+    const toast = document.getElementById('toast');
+
+    const cameraModal = document.getElementById('cameraModal');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const snapBtn = document.getElementById('snapBtn');
+    const switchCamBtn = document.getElementById('switchCamBtn');
+    const closeCamBtn = document.getElementById('closeCamBtn');
+
+    let currentStream = null;
+    let facingMode = 'environment';
+    let lastFile = null;
+
+    function showToast(msg, type = '') {
+      toast.textContent = msg;
+      toast.className = 'toast show ' + type;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { toast.className = 'toast'; }, 3200);
+    }
+
+    galleryBtn.addEventListener('click', () => {
+      galleryInput.value = '';
+      galleryInput.click();
+    });
+
+    cameraBtn.addEventListener('click', async () => {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) {
+        cameraInput.value = '';
+        cameraInput.click();
+        return;
+      }
+      await openLiveCamera();
+    });
+
+    async function openLiveCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraInput.click();
+        return;
+      }
+      try {
+        if (currentStream) {
+          currentStream.getTracks().forEach(t => t.stop());
+        }
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode },
+          audio: false
+        });
+        cameraVideo.srcObject = currentStream;
+        cameraModal.classList.add('open');
+      } catch (err) {
+        cameraInput.click();
+      }
+    }
+
+    switchCamBtn.addEventListener('click', async () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      await openLiveCamera();
+    });
+
+    closeCamBtn.addEventListener('click', () => {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      cameraModal.classList.remove('open');
+    });
+
+    snapBtn.addEventListener('click', () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = cameraVideo.videoWidth || 1280;
+      canvas.height = cameraVideo.videoHeight || 720;
+      canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+      closeCamBtn.click();
+      canvas.toBlob(blob => {
+        if (blob) processImage(blob);
+      }, 'image/jpeg', 0.92);
+    });
+
+    galleryInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
+    });
+
+    cameraInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processImage(e.dataTransfer.files[0]);
+      }
+    });
+
+    window.addEventListener('paste', e => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) processImage(blob);
+          break;
+        }
+      }
+    });
+
+    langSelect.addEventListener('change', () => {
+      if (lastFile) processImage(lastFile);
+    });
+
+    function preprocessImage(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const maxDim = 2000;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/jpeg', 0.92));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('فشل تحميل الصورة'));
+        };
+        img.src = url;
+      });
+    }
+
+    async function processImage(file) {
+      lastFile = file;
+      statusBar.style.display = 'block';
+      statusText.textContent = 'جاري تجهيز الصورة...';
+      statusPct.textContent = '0%';
+      progressFill.style.width = '0%';
+
+      try {
+        const dataUrl = await preprocessImage(file);
+        previewImg.src = dataUrl;
+        previewBox.style.display = 'block';
+
+        const lang = langSelect.value;
+        const result = await Tesseract.recognize(dataUrl, lang, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round((m.progress || 0) * 100);
+              statusText.textContent = 'جاري استخراج النص...';
+              statusPct.textContent = pct + '%';
+              progressFill.style.width = pct + '%';
+            } else if (m.status) {
+              statusText.textContent = 'جاري تحميل محرك اللغة...';
+            }
+          }
+        });
+
+        const text = (result.data.text || '').trim();
+        outputText.value = text;
+        extractLinks(text);
+        statusBar.style.display = 'none';
+        if (text) {
+          showToast('تم استخراج النص بنجاح!', 'success');
+        } else {
+          showToast('لم يتم العثور على نص واضح في الصورة.', 'error');
+        }
+      } catch (err) {
+        statusBar.style.display = 'none';
+        showToast('حدث خطأ أثناء استخراج النص، تأكد من اتصال الإنترنت وحاول مرة أخرى.', 'error');
+      }
+    }
+
+    function extractLinks(text) {
+      const regex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
+      const matches = text.match(regex);
+      linksList.innerHTML = '';
+      if (!matches || matches.length === 0) {
+        linksBox.style.display = 'none';
+        return;
+      }
+      const unique = [...new Set(matches)];
+      unique.forEach(link => {
+        const row = document.createElement('div');
+        row.className = 'link-item';
+        const span = document.createElement('span');
+        span.textContent = link;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline';
+        btn.style.padding = '5px 10px';
+        btn.textContent = 'نسخ';
+        btn.onclick = () => copyText(link);
+        row.appendChild(span);
+        row.appendChild(btn);
+        linksList.appendChild(row);
+      });
+      linksBox.style.display = 'block';
+    }
+
+    async function copyText(str) {
+      if (!str) {
+        showToast('لا يوجد نص لنسخه', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(str);
+        showToast('تم النسخ إلى الحافظة!', 'success');
+      } catch {
+        outputText.select();
+        document.execCommand('copy');
+        showToast('تم النسخ!', 'success');
+      }
+    }
+
+    copyBtn.addEventListener('click', () => copyText(outputText.value));
+
+    downloadBtn.addEventListener('click', () => {
+      const text = outputText.value;
+      if (!text) {
+        showToast('لا يوجد نص لحفظه', 'error');
+        return;
+      }
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'extracted-text.txt';
+      a.click();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      outputText.value = '';
+      previewBox.style.display = 'none';
+      linksBox.style.display = 'none';
+      statusBar.style.display = 'none';
+      lastFile = null;
+    });
+  </script>
+</body>
+</html>

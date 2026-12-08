@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OCR Pro" />
+  <title>مستخرج النصوص من الصور | OCR Pro</title>
+
+  <!-- Modern SVG Favicon & App Icon -->
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='50%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='%2309090b'/%3E%3Crect x='16' y='16' width='480' height='480' rx='104' fill='none' stroke='url(%23g)' stroke-width='16'/%3E%3Cpath d='M110 185V135a25 25 0 0 1 25-25h50M327 110h50a25 25 0 0 1 25 25v50M402 327v50a25 25 0 0 1-25 25h-50M185 402h-50a25 25 0 0 1-25-25v-50' fill='none' stroke='%23f8fafc' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='95' y1='256' x2='417' y2='256' stroke='url(%23g)' stroke-width='20' stroke-linecap='round'/%3E%3Crect x='165' y='182' width='182' height='22' rx='11' fill='%2394a3b8' opacity='0.85'/%3E%3Crect x='165' y='308' width='130' height='22' rx='11' fill='%2310b981'/%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="appManifest" rel="manifest" href="" />
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #050507;
+      --surface: #0e1015;
+      --surface-elevated: #161922;
+      --surface-hover: #1e222e;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.35);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.35);
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 85% 0%, rgba(59, 130, 246, 0.12), transparent 38%),
+        radial-gradient(circle at 10% 100%, rgba(16, 185, 129, 0.09), transparent 40%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(9, 10, 15, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #161b26, #0b0d13);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: #ffffff;
+    }
+
+    .brand-text p {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .lang-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .lang-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 8px 30px 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .lang-wrapper svg {
+      position: absolute;
+      right: 9px;
+      pointer-events: none;
+      color: var(--text-secondary);
+    }
+
+    main {
+      max-width: 740px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .drop-zone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 26px 16px;
+      text-align: center;
+      transition: all 0.2s ease;
+      background: rgba(5, 5, 7, 0.45);
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .scanner-badge {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 12px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #1d2432, #11151d);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #60a5fa;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    .drop-zone h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .drop-zone p {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Realistic Tactile Hardware-Style Buttons */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 520px) {
+      .btn-grid {
+        grid-template-columns: 1fr 1fr;
+        max-width: 480px;
+      }
+    }
+
+    .btn-real {
+      position: relative;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+      user-select: none;
+    }
+
+    .btn-real:active {
+      transform: translateY(2px) scale(0.985);
+    }
+
+    .btn-real-primary {
+      color: #ffffff;
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      box-shadow:
+        0 6px 18px var(--accent-glow),
+        0 2px 0 #1e3a8a,
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-real-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-real-emerald {
+      color: #ffffff;
+      background: linear-gradient(180deg, #10b981 0%, #059669 55%, #047857 100%);
+      border: 1px solid rgba(110, 231, 183, 0.35);
+      box-shadow:
+        0 6px 18px var(--emerald-glow),
+        0 2px 0 #064e3b,
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-real-emerald:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-real-dark {
+      color: var(--text);
+      background: linear-gradient(180deg, #232836 0%, #171b24 100%);
+      border: 1px solid var(--border-strong);
+      padding: 9px 14px;
+      font-size: 13px;
+      border-radius: 11px;
+      box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.45),
+        0 1.5px 0 #090b0f,
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-real-dark:hover {
+      background: linear-gradient(180deg, #2a3040 0%, #1c212c 100%);
+    }
+
+    .btn-real-danger:hover {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-icon-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .preview-box {
+      display: none;
+      margin-top: 16px;
+      text-align: center;
+      position: relative;
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 250px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      object-fit: contain;
+      background: #050507;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    .status-bar {
+      display: none;
+      margin-top: 16px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #090c12;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.2s ease;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .result-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-title h3 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 200px;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      line-height: 1.75;
+      resize: vertical;
+      background: #08090d;
+      color: #f8fafc;
+      outline: none;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    textarea::placeholder {
+      color: #475569;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6), 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .emoji-hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .links-box {
+      display: none;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .links-box h4 {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      color: #60a5fa;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0a0c10;
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      border-radius: 11px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      direction: ltr;
+    }
+
+    .link-item span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #e2e8f0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: #161922;
+      color: #fff;
+      border: 1px solid var(--border-strong);
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 100;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { border-color: rgba(239, 68, 68, 0.5); background: #261114; color: #fecaca; }
+    .toast.success { border-color: rgba(16, 185, 129, 0.5); background: #0d241c; color: #a7f3d0; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 60;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal video {
+      width: 100%;
+      max-width: 480px;
+      border-radius: 18px;
+      border: 1px solid var(--border-strong);
+      background: #000;
+      max-height: 65vh;
+    }
+
+    .modal-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      width: 100%;
+      max-width: 480px;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="55%" stop-color="#6366f1"/>
+              <stop offset="100%" stop-color="#10b981"/>
+            </linearGradient>
+          </defs>
+          <path d="M5 10V7a2 2 0 0 1 2-2h3M22 5h3a2 2 0 0 1 2 2v3M27 22v3a2 2 0 0 1-2 2h-3M10 27H7a2 2 0 0 1-2-2v-3" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="4" y1="16" x2="28" y2="16" stroke="url(#logoGrad)" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="9.5" y="10.5" width="13" height="2" rx="1" fill="#94a3b8"/>
+          <rect x="9.5" y="19.5" width="9" height="2" rx="1" fill="#10b981"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>مستخرج النصوص الذكي</h1>
+        <p>قراءة النصوص والرموز والروابط بدقة عالية</p>
+      </div>
+    </div>
+
+    <div class="lang-wrapper">
+      <select id="langSelect" class="lang-select" aria-label="اختر اللغة">
+        <option value="ara+eng" selected>عربي + إنجليزي</option>
+        <option value="ara">عربي فقط</option>
+        <option value="eng">إنجليزي فقط</option>
+      </select>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div id="dropZone" class="drop-zone">
+        <div class="scanner-badge" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+          </svg>
+        </div>
+        <h2>التقط أو اختر صورة للمسح الضوئي</h2>
+        <p>يدعم استخراج النصوص العربية والإنجليزية، الروابط، والوجوه التعبيرية الشائعة</p>
+
+        <div class="btn-grid">
+          <button type="button" id="galleryBtn" class="btn-real btn-real-primary">
+            <span class="btn-icon-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </span>
+            <span>اختيار من المعرض</span>
+          </button>
+
+          <button type="button" id="cameraBtn" class="btn-real btn-real-emerald">
+            <span class="btn-icon-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </span>
+            <span>تصوير بالكاميرا</span>
+          </button>
+        </div>
+
+        <input type="file" id="galleryInput" accept="image/*" hidden />
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+      </div>
+
+      <div id="previewBox" class="preview-box">
+        <img id="previewImg" alt="معاينة الصورة" />
+      </div>
+
+      <div id="statusBar" class="status-bar">
+        <div class="status-top">
+          <span id="statusText">جاري تحليل الصورة...</span>
+          <span id="statusPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="result-header">
+        <div class="result-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <h3>النص المستخرج</h3>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" id="copyBtn" class="btn-real btn-real-primary" style="padding: 9px 14px; font-size: 13px; border-radius: 11px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>نسخ النص</span>
+          </button>
+
+          <button type="button" id="downloadBtn" class="btn-real btn-real-dark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>حفظ TXT</span>
+          </button>
+
+          <button type="button" id="clearBtn" class="btn-real btn-real-dark btn-real-danger">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            <span>مسح</span>
+          </button>
+        </div>
+      </div>
+
+      <textarea id="outputText" placeholder="سيظهر النص المستخرج هنا تلقائياً..." dir="auto"></textarea>
+
+      <div class="emoji-hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+          <line x1="9" y1="9" x2="9.01" y2="9"></line>
+          <line x1="15" y1="9" x2="15.01" y2="9"></line>
+        </svg>
+        <span>يدعم التعرف البصري على الرموز والوجوه التعبيرية الواضحة بجانب النص.</span>
+      </div>
+
+      <div id="linksBox" class="links-box">
+        <h4>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+          <span>الروابط المكتشفة داخل الصورة</span>
+        </h4>
+        <div id="linksList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="cameraModal" class="modal">
+    <video id="cameraVideo" autoplay playsinline></video>
+    <div class="modal-controls">
+      <button type="button" id="snapBtn" class="btn-real btn-real-emerald">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <circle cx="12" cy="12" r="4"></circle>
+        </svg>
+        <span>التقاط</span>
+      </button>
+      <button type="button" id="switchCamBtn" class="btn-real btn-real-dark">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span>تبديل</span>
+      </button>
+      <button type="button" id="closeCamBtn" class="btn-real btn-real-dark btn-real-danger">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span>إغلاق</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Generate high-res PNG icon dynamically for Home Screen & PWA Manifest
+    (function setupModernAppIcon() {
+      try {
+        const size = 512;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+
+        // Dark sleek background with rounded corners
+        const r = 112;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fillStyle = '#09090b';
+        ctx.fill();
+
+        // Subtle glowing gradient border
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#38bdf8');
+        grad.addColorStop(0.5, '#6366f1');
+        grad.addColorStop(1, '#10b981');
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = grad;
+        ctx.stroke();
+
+        // Viewfinder corners
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 24;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const m = 115, l = 60;
+        // Top-left
+        ctx.beginPath(); ctx.moveTo(m, m + l); ctx.lineTo(m, m); ctx.lineTo(m + l, m); ctx.stroke();
+        // Top-right
+        ctx.beginPath(); ctx.moveTo(size - m - l, m); ctx.lineTo(size - m, m); ctx.lineTo(size - m, m + l); ctx.stroke();
+        // Bottom-right
+        ctx.beginPath(); ctx.moveTo(size - m, size - m - l); ctx.lineTo(size - m, size - m); ctx.lineTo(size - m - l, size - m); ctx.stroke();
+        // Bottom-left
+        ctx.beginPath(); ctx.moveTo(m + l, size - m); ctx.lineTo(m, size - m); ctx.lineTo(m, size - m - l); ctx.stroke();
+
+        // Laser scan line
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.moveTo(95, 256);
+        ctx.lineTo(417, 256);
+        ctx.stroke();
+
+        // Abstract text bars
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.roundRect(165, 182, 182, 22, 11); ctx.fill();
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath(); ctx.roundRect(165, 308, 130, 22, 11); ctx.fill();
+
+        const pngUrl = c.toDataURL('image/png');
+        const appleIcon = document.getElementById('appleTouchIcon');
+        if (appleIcon) appleIcon.href = pngUrl;
+
+        const manifest = {
+          name: 'مستخرج النصوص الذكي OCR',
+          short_name: 'OCR Pro',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#050507',
+          theme_color: '#09090b',
+          icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestEl = document.getElementById('appManifest');
+        if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
+      } catch (e) {}
+    })();
+
+    const galleryBtn = document.getElementById('galleryBtn');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const galleryInput = document.getElementById('galleryInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const dropZone = document.getElementById('dropZone');
+    const previewBox = document.getElementById('previewBox');
+    const previewImg = document.getElementById('previewImg');
+    const statusBar = document.getElementById('statusBar');
+    const statusText = document.getElementById('statusText');
+    const statusPct = document.getElementById('statusPct');
+    const progressFill = document.getElementById('progressFill');
+    const outputText = document.getElementById('outputText');
+    const copyBtn = document.getElementById('copyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const langSelect = document.getElementById('langSelect');
+    const linksBox = document.getElementById('linksBox');
+    const linksList = document.getElementById('linksList');
+    const toast = document.getElementById('toast');
+
+    const cameraModal = document.getElementById('cameraModal');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const snapBtn = document.getElementById('snapBtn');
+    const switchCamBtn = document.getElementById('switchCamBtn');
+    const closeCamBtn = document.getElementById('closeCamBtn');
+
+    let currentStream = null;
+    let facingMode = 'environment';
+    let lastFile = null;
+
+    function showToast(msg, type = '') {
+      toast.textContent = msg;
+      toast.className = 'toast show ' + type;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { toast.className = 'toast'; }, 3200);
+    }
+
+    galleryBtn.addEventListener('click', () => {
+      galleryInput.value = '';
+      galleryInput.click();
+    });
+
+    cameraBtn.addEventListener('click', async () => {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) {
+        cameraInput.value = '';
+        cameraInput.click();
+        return;
+      }
+      await openLiveCamera();
+    });
+
+    async function openLiveCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraInput.click();
+        return;
+      }
+      try {
+        if (currentStream) {
+          currentStream.getTracks().forEach(t => t.stop());
+        }
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode },
+          audio: false
+        });
+        cameraVideo.srcObject = currentStream;
+        cameraModal.classList.add('open');
+      } catch (err) {
+        cameraInput.click();
+      }
+    }
+
+    switchCamBtn.addEventListener('click', async () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      await openLiveCamera();
+    });
+
+    closeCamBtn.addEventListener('click', () => {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      cameraModal.classList.remove('open');
+    });
+
+    snapBtn.addEventListener('click', () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = cameraVideo.videoWidth || 1280;
+      canvas.height = cameraVideo.videoHeight || 720;
+      canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+      closeCamBtn.click();
+      canvas.toBlob(blob => {
+        if (blob) processImage(blob);
+      }, 'image/jpeg', 0.92);
+    });
+
+    galleryInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
+    });
+
+    cameraInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        processImage(e.dataTransfer.files[0]);
+      }
+    });
+
+    window.addEventListener('paste', e => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) processImage(blob);
+          break;
+        }
+      }
+    });
+
+    langSelect.addEventListener('change', () => {
+      if (lastFile) processImage(lastFile);
+    });
+
+    // Visual Emoji Classifier (scans non-text symbol blobs inside Tesseract blocks)
+    function classifyEmojiFromCanvas(ctx, x, y, w, h) {
+      if (w < 10 || h < 10 || w > 180 || h > 180) return null;
+      const ratio = w / h;
+      if (ratio < 0.72 || ratio > 1.38) return null;
+
+      const imgData = ctx.getImageData(x, y, w, h).data;
+      let total = 0, colored = 0, yellow = 0, red = 0, blue = 0, green = 0, orange = 0, dark = 0;
+
+      for (let i = 0; i < imgData.length; i += 4) {
+        const r = imgData[i], g = imgData[i + 1], b = imgData[i + 2], a = imgData[i + 3];
+        if (a < 128) continue;
+        total++;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const sat = max === 0 ? 0 : (max - min) / max;
+
+        if (max < 65) dark++;
+        if (sat > 0.28 && max > 75) {
+          colored++;
+          if (r > 170 && g > 140 && b < 110) yellow++;
+          else if (r > 165 && g >= 75 && g <= 155 && b < 90) orange++;
+          else if (r > 155 && g < 85 && b < 95) red++;
+          else if (b > 145 && b > r + 35 && b > g + 15) blue++;
+          else if (g > 135 && g > r + 25 && g > b + 25) green++;
+        }
+      }
+
+      if (total === 0 || colored / total < 0.22) return null;
+
+      // Analyze facial features inside yellow circular emojis
+      if (yellow / colored > 0.45) {
+        // Check lower half for red/pink open mouth or smile vs tears
+        let lowerRed = 0, sideBlue = 0, topRed = 0;
+        for (let py = 0; py < h; py++) {
+          for (let px = 0; px < w; px++) {
+            const idx = (py * w + px) * 4;
+            const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
+            if (py > h * 0.5 && r > 150 && g < 95 && b < 105) lowerRed++;
+            if (py < h * 0.45 && r > 160 && g < 85 && b < 85) topRed++;
+            if (py > h * 0.35 && b > 145 && b > r + 30) sideBlue++;
+          }
+        }
+        if (sideBlue > total * 0.04) return '😂';
+        if (topRed > total * 0.05) return '😍';
+        if (lowerRed > total * 0.045) return '😄';
+        return '😊';
+      }
+
+      if (red / colored > 0.50) {
+        // Distinguish heart vs fire/exclamation
+        const topCenterIdx = (Math.floor(h * 0.22) * w + Math.floor(w * 0.5)) * 4;
+        const rTop = imgData[topCenterIdx], gTop = imgData[topCenterIdx + 1], bTop = imgData[topCenterIdx + 2];
+        const isTopNotRed = !(rTop > 150 && gTop < 90);
+        if (isTopNotRed) return '❤️';
+        return '🔥';
+      }
+
+      if (orange / colored > 0.45) return '🔥';
+      if (green / colored > 0.45) return '✅';
+      if (blue / colored > 0.45) return '💙';
+
+      return null;
+    }
+
+    function preprocessImage(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const maxDim = 2000;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve({
+            dataUrl: canvas.toDataURL('image/jpeg', 0.94),
+            canvas,
+            ctx
+          });
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('فشل تحميل الصورة'));
+        };
+        img.src = url;
+      });
+    }
+
+    function buildTextWithEmojis(data, ctx) {
+      if (!data.lines || data.lines.length === 0) {
+        return (data.text || '').trim();
+      }
+
+      const outputLines = [];
+      for (const line of data.lines) {
+        if (!line.words || line.words.length === 0) {
+          if (line.text && line.text.trim()) outputLines.push(line.text.trim());
+          continue;
+        }
+
+        const tokens = [];
+        for (const word of line.words) {
+          const raw = (word.text || '').trim();
+          const bbox = word.bbox;
+          const conf = word.confidence || 0;
+
+          // Check if low-confidence / garbled symbol token is actually a colored emoji
+          const isGarbageSymbol = raw.length <= 3 && (conf < 58 || /^[^\w؀-ۿ\s]+$/.test(raw));
+          if (bbox && isGarbageSymbol) {
+            const pad = 2;
+            const x = Math.max(0, bbox.x0 - pad);
+            const y = Math.max(0, bbox.y0 - pad);
+            const w = Math.min(ctx.canvas.width - x, (bbox.x1 - bbox.x0) + pad * 2);
+            const h = Math.min(ctx.canvas.height - y, (bbox.y1 - bbox.y0) + pad * 2);
+            const detectedEmoji = classifyEmojiFromCanvas(ctx, x, y, w, h);
+            if (detectedEmoji) {
+              tokens.push(detectedEmoji);
+              continue;
+            }
+          }
+
+          if (raw) tokens.push(raw);
+        }
+
+        const joined = tokens.join(' ').replace(/\s+([،.؟!:؛])/g, '$1').trim();
+        if (joined) outputLines.push(joined);
+      }
+
+      return outputLines.join('
+').trim();
+    }
+
+    async function processImage(file) {
+      lastFile = file;
+      statusBar.style.display = 'block';
+      statusText.textContent = 'جاري تجهيز الصورة...';
+      statusPct.textContent = '0%';
+      progressFill.style.width = '0%';
+
+      try {
+        const { dataUrl, ctx } = await preprocessImage(file);
+        previewImg.src = dataUrl;
+        previewBox.style.display = 'block';
+
+        const lang = langSelect.value;
+        const result = await Tesseract.recognize(dataUrl, lang, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round((m.progress || 0) * 100);
+              statusText.textContent = 'جاري استخراج النص والرموز...';
+              statusPct.textContent = pct + '%';
+              progressFill.style.width = pct + '%';
+            } else if (m.status) {
+              statusText.textContent = 'جاري تحميل محرك القراءة...';
+            }
+          }
+        });
+
+        const text = buildTextWithEmojis(result.data, ctx);
+        outputText.value = text;
+        extractLinks(text);
+        statusBar.style.display = 'none';
+
+        if (text) {
+          showToast('تم استخراج النص بنجاح', 'success');
+        } else {
+          showToast('لم يتم العثور على نص واضح في الصورة', 'error');
+        }
+      } catch (err) {
+        statusBar.style.display = 'none';
+        showToast('حدث خطأ أثناء المعالجة، تأكد من الاتصال بالإنترنت', 'error');
+      }
+    }
+
+    function extractLinks(text) {
+      const regex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
+      const matches = text.match(regex);
+      linksList.innerHTML = '';
+      if (!matches || matches.length === 0) {
+        linksBox.style.display = 'none';
+        return;
+      }
+      const unique = [...new Set(matches)];
+      unique.forEach(link => {
+        const row = document.createElement('div');
+        row.className = 'link-item';
+        const span = document.createElement('span');
+        span.textContent = link;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-real btn-real-dark';
+        btn.style.padding = '5px 11px';
+        btn.style.fontSize = '12px';
+        btn.textContent = 'نسخ';
+        btn.onclick = () => copyText(link);
+        row.appendChild(span);
+        row.appendChild(btn);
+        linksList.appendChild(row);
+      });
+      linksBox.style.display = 'block';
+    }
+
+    async function copyText(str) {
+      if (!str) {
+        showToast('لا يوجد نص لنسخه', 'error');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(str);
+        showToast('تم النسخ إلى الحافظة', 'success');
+      } catch {
+        outputText.select();
+        document.execCommand('copy');
+        showToast('تم النسخ', 'success');
+      }
+    }
+
+    copyBtn.addEventListener('click', () => copyText(outputText.value));
+
+    downloadBtn.addEventListener('click', () => {
+      const text = outputText.value;
+      if (!text) {
+        showToast('لا يوجد نص لحفظه', 'error');
+        return;
+      }
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'extracted-text.txt';
+      a.click();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      outputText.value = '';
+      previewBox.style.display = 'none';
+      linksBox.style.display = 'none';
+      statusBar.style.display = 'none';
+      lastFile = null;
+    });
+  </script>
+</body>
+</html>

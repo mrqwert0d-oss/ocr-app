@@ -9,9 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="OCR Pro" />
   <title>مستخرج النصوص من الصور | OCR Pro</title>
 
-  <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='50%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='%2309090b'/%3E%3Crect x='16' y='16' width='480' height='480' rx='104' fill='none' stroke='url(%23g)' stroke-width='16'/%3E%3Cpath d='M110 185V135a25 25 0 0 1 25-25h50M327 110h50a25 25 0 0 1 25 25v50M402 327v50a25 25 0 0 1-25 25h-50M185 402h-50a25 25 0 0 1-25-25v-50' fill='none' stroke='%23f8fafc' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='95' y1='256' x2='417' y2='256' stroke='url(%23g)' stroke-width='20' stroke-linecap='round'/%3E%3Crect x='165' y='182' width='182' height='22' rx='11' fill='%2394a3b8' opacity='0.85'/%3E%3Crect x='165' y='308' width='130' height='22' rx='11' fill='%2310b981'/%3E%3C/svg%3E" />
-  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
-  <link id="appManifest" rel="manifest" href="" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='50%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='116' fill='%2309090b'/%3E%3Crect x='16' y='16' width='480' height='480' rx='104' fill='none' stroke='url(%23g)' stroke-width='16'/%3E%3Cpath d='M110 185V135a25 25 0 0 1 25-25h50M327 110h50a25 25 0 0 1 25 25v50M402 327v50a25 25 0 0 1-25 25h-50M185 402h-50a25 25 0 0 1-25-25v-50' fill='none' stroke='%23f8fafc' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='95' y1='256' x2='417' y2='256' stroke='url(%23g)' stroke-width='20' stroke-linecap='round'/%3E%3Crect x='165' y='182' width='182' height='22' rx='11' fill='%2394a3b8' opacity='0.85'/%3E%3Crect x='165' y='308' width='130' height='22' rx='11' fill='%2310b981'/%3E%3C/svg%3E" />
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
@@ -553,8 +551,8 @@
           </button>
         </div>
 
-        <input type="file" id="galleryInput" accept="image/*" hidden />
-        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+        <input type="file" id="galleryInput" accept="image/*" style="display:none;" />
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" />
       </div>
 
       <div id="previewBox" class="preview-box">
@@ -668,467 +666,428 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    function drawRoundedRectPath(ctx, x, y, w, h, r) {
-      const radius = Math.min(r, w / 2, h / 2);
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + w - radius, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-      ctx.lineTo(x + w, y + h - radius);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-      ctx.lineTo(x + radius, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-      ctx.lineTo(x, y + radius);
-      ctx.quadraticCurveTo(x, y, x + radius, y);
-      ctx.closePath();
-    }
+    (function () {
+      const galleryBtn = document.getElementById('galleryBtn');
+      const cameraBtn = document.getElementById('cameraBtn');
+      const galleryInput = document.getElementById('galleryInput');
+      const cameraInput = document.getElementById('cameraInput');
+      const dropZone = document.getElementById('dropZone');
+      const previewBox = document.getElementById('previewBox');
+      const previewImg = document.getElementById('previewImg');
+      const statusBar = document.getElementById('statusBar');
+      const statusText = document.getElementById('statusText');
+      const statusPct = document.getElementById('statusPct');
+      const progressFill = document.getElementById('progressFill');
+      const outputText = document.getElementById('outputText');
+      const copyBtn = document.getElementById('copyBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const langSelect = document.getElementById('langSelect');
+      const linksBox = document.getElementById('linksBox');
+      const linksList = document.getElementById('linksList');
+      const toast = document.getElementById('toast');
 
-    (function setupModernAppIcon() {
-      try {
-        const size = 512;
-        const c = document.createElement('canvas');
-        c.width = size;
-        c.height = size;
-        const ctx = c.getContext('2d');
-        if (!ctx) return;
+      const cameraModal = document.getElementById('cameraModal');
+      const cameraVideo = document.getElementById('cameraVideo');
+      const snapBtn = document.getElementById('snapBtn');
+      const switchCamBtn = document.getElementById('switchCamBtn');
+      const closeCamBtn = document.getElementById('closeCamBtn');
 
-        drawRoundedRectPath(ctx, 0, 0, size, size, 112);
-        ctx.fillStyle = '#09090b';
-        ctx.fill();
+      let currentStream = null;
+      let facingMode = 'environment';
+      let lastFile = null;
 
-        const grad = ctx.createLinearGradient(0, 0, size, size);
-        grad.addColorStop(0, '#38bdf8');
-        grad.addColorStop(0.5, '#6366f1');
-        grad.addColorStop(1, '#10b981');
-
-        drawRoundedRectPath(ctx, 7, 7, size - 14, size - 14, 105);
-        ctx.lineWidth = 14;
-        ctx.strokeStyle = grad;
-        ctx.stroke();
-
-        ctx.strokeStyle = '#f8fafc';
-        ctx.lineWidth = 24;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        const m = 115, l = 60;
-        ctx.beginPath(); ctx.moveTo(m, m + l); ctx.lineTo(m, m); ctx.lineTo(m + l, m); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(size - m - l, m); ctx.lineTo(size - m, m); ctx.lineTo(size - m, m + l); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(size - m, size - m - l); ctx.lineTo(size - m, size - m); ctx.lineTo(size - m - l, size - m); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(m + l, size - m); ctx.lineTo(m, size - m); ctx.lineTo(m, size - m - l); ctx.stroke();
-
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 18;
-        ctx.beginPath();
-        ctx.moveTo(95, 256);
-        ctx.lineTo(417, 256);
-        ctx.stroke();
-
-        ctx.fillStyle = '#94a3b8';
-        drawRoundedRectPath(ctx, 165, 182, 182, 22, 11);
-        ctx.fill();
-
-        ctx.fillStyle = '#10b981';
-        drawRoundedRectPath(ctx, 165, 308, 130, 22, 11);
-        ctx.fill();
-
-        const pngUrl = c.toDataURL('image/png');
-        const appleIcon = document.getElementById('appleTouchIcon');
-        if (appleIcon) appleIcon.href = pngUrl;
-
-        const manifest = {
-          name: 'مستخرج النصوص الذكي OCR',
-          short_name: 'OCR Pro',
-          start_url: './',
-          display: 'standalone',
-          background_color: '#050507',
-          theme_color: '#09090b',
-          icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-        const manifestEl = document.getElementById('appManifest');
-        if (manifestEl) manifestEl.href = URL.createObjectURL(blob);
-      } catch (e) {}
-    })();
-
-    const galleryBtn = document.getElementById('galleryBtn');
-    const cameraBtn = document.getElementById('cameraBtn');
-    const galleryInput = document.getElementById('galleryInput');
-    const cameraInput = document.getElementById('cameraInput');
-    const dropZone = document.getElementById('dropZone');
-    const previewBox = document.getElementById('previewBox');
-    const previewImg = document.getElementById('previewImg');
-    const statusBar = document.getElementById('statusBar');
-    const statusText = document.getElementById('statusText');
-    const statusPct = document.getElementById('statusPct');
-    const progressFill = document.getElementById('progressFill');
-    const outputText = document.getElementById('outputText');
-    const copyBtn = document.getElementById('copyBtn');
-    const downloadBtn = document.getElementById('downloadBtn');
-    const clearBtn = document.getElementById('clearBtn');
-    const langSelect = document.getElementById('langSelect');
-    const linksBox = document.getElementById('linksBox');
-    const linksList = document.getElementById('linksList');
-    const toast = document.getElementById('toast');
-
-    const cameraModal = document.getElementById('cameraModal');
-    const cameraVideo = document.getElementById('cameraVideo');
-    const snapBtn = document.getElementById('snapBtn');
-    const switchCamBtn = document.getElementById('switchCamBtn');
-    const closeCamBtn = document.getElementById('closeCamBtn');
-
-    let currentStream = null;
-    let facingMode = 'environment';
-    let lastFile = null;
-
-    function showToast(msg, type = '') {
-      toast.textContent = msg;
-      toast.className = 'toast show ' + type;
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => { toast.className = 'toast'; }, 3200);
-    }
-
-    galleryBtn.addEventListener('click', () => {
-      galleryInput.value = '';
-      galleryInput.click();
-    });
-
-    cameraBtn.addEventListener('click', async () => {
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      if (isMobile) {
-        cameraInput.value = '';
-        cameraInput.click();
-        return;
+      function showToast(msg, type) {
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.className = 'toast show ' + (type || '');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(function () {
+          toast.className = 'toast';
+        }, 3200);
       }
-      await openLiveCamera();
-    });
 
-    async function openLiveCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        cameraInput.click();
-        return;
+      if (galleryBtn && galleryInput) {
+        galleryBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          galleryInput.value = '';
+          galleryInput.click();
+        });
       }
-      try {
+
+      if (cameraBtn && cameraInput) {
+        cameraBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isMobile || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            cameraInput.value = '';
+            cameraInput.click();
+            return;
+          }
+          openLiveCamera();
+        });
+      }
+
+      function openLiveCamera() {
         if (currentStream) {
-          currentStream.getTracks().forEach(t => t.stop());
+          currentStream.getTracks().forEach(function (t) { t.stop(); });
         }
-        currentStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode },
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode },
           audio: false
+        }).then(function (stream) {
+          currentStream = stream;
+          cameraVideo.srcObject = stream;
+          cameraModal.classList.add('open');
+        }).catch(function () {
+          cameraInput.value = '';
+          cameraInput.click();
         });
-        cameraVideo.srcObject = currentStream;
-        cameraModal.classList.add('open');
-      } catch (err) {
-        cameraInput.click();
-      }
-    }
-
-    switchCamBtn.addEventListener('click', async () => {
-      facingMode = facingMode === 'environment' ? 'user' : 'environment';
-      await openLiveCamera();
-    });
-
-    closeCamBtn.addEventListener('click', () => {
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
-        currentStream = null;
-      }
-      cameraModal.classList.remove('open');
-    });
-
-    snapBtn.addEventListener('click', () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = cameraVideo.videoWidth || 1280;
-      canvas.height = cameraVideo.videoHeight || 720;
-      canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
-      closeCamBtn.click();
-      canvas.toBlob(blob => {
-        if (blob) processImage(blob);
-      }, 'image/jpeg', 0.92);
-    });
-
-    galleryInput.addEventListener('change', e => {
-      if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
-    });
-
-    cameraInput.addEventListener('change', e => {
-      if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
-    });
-
-    dropZone.addEventListener('dragover', e => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-    dropZone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        processImage(e.dataTransfer.files[0]);
-      }
-    });
-
-    window.addEventListener('paste', e => {
-      const items = e.clipboardData && e.clipboardData.items;
-      if (!items) return;
-      for (const item of items) {
-        if (item.type.startsWith('image/')) {
-          const blob = item.getAsFile();
-          if (blob) processImage(blob);
-          break;
-        }
-      }
-    });
-
-    langSelect.addEventListener('change', () => {
-      if (lastFile) processImage(lastFile);
-    });
-
-    function classifyEmojiFromCanvas(ctx, x, y, w, h) {
-      if (w < 10 || h < 10 || w > 180 || h > 180) return null;
-      const ratio = w / h;
-      if (ratio < 0.72 || ratio > 1.38) return null;
-
-      const imgData = ctx.getImageData(x, y, w, h).data;
-      let total = 0, colored = 0, yellow = 0, red = 0, blue = 0, green = 0, orange = 0;
-
-      for (let i = 0; i < imgData.length; i += 4) {
-        const r = imgData[i], g = imgData[i + 1], b = imgData[i + 2], a = imgData[i + 3];
-        if (a < 128) continue;
-        total++;
-        const max = Math.max(r, g, b);
-        const min = Math.min(r, g, b);
-        const sat = max === 0 ? 0 : (max - min) / max;
-
-        if (sat > 0.28 && max > 75) {
-          colored++;
-          if (r > 170 && g > 140 && b < 110) yellow++;
-          else if (r > 165 && g >= 75 && g <= 155 && b < 90) orange++;
-          else if (r > 155 && g < 85 && b < 95) red++;
-          else if (b > 145 && b > r + 35 && b > g + 15) blue++;
-          else if (g > 135 && g > r + 25 && g > b + 25) green++;
-        }
       }
 
-      if (total === 0 || colored / total < 0.22) return null;
+      if (switchCamBtn) {
+        switchCamBtn.addEventListener('click', function () {
+          facingMode = facingMode === 'environment' ? 'user' : 'environment';
+          openLiveCamera();
+        });
+      }
 
-      if (yellow / colored > 0.45) {
-        let lowerRed = 0, sideBlue = 0, topRed = 0;
-        for (let py = 0; py < h; py++) {
-          for (let px = 0; px < w; px++) {
-            const idx = (py * w + px) * 4;
-            const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
-            if (py > h * 0.5 && r > 150 && g < 95 && b < 105) lowerRed++;
-            if (py < h * 0.45 && r > 160 && g < 85 && b < 85) topRed++;
-            if (py > h * 0.35 && b > 145 && b > r + 30) sideBlue++;
+      if (closeCamBtn) {
+        closeCamBtn.addEventListener('click', function () {
+          if (currentStream) {
+            currentStream.getTracks().forEach(function (t) { t.stop(); });
+            currentStream = null;
+          }
+          cameraModal.classList.remove('open');
+        });
+      }
+
+      if (snapBtn) {
+        snapBtn.addEventListener('click', function () {
+          var canvas = document.createElement('canvas');
+          canvas.width = cameraVideo.videoWidth || 1280;
+          canvas.height = cameraVideo.videoHeight || 720;
+          canvas.getContext('2d').drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
+          closeCamBtn.click();
+          canvas.toBlob(function (blob) {
+            if (blob) processImage(blob);
+          }, 'image/jpeg', 0.92);
+        });
+      }
+
+      if (galleryInput) {
+        galleryInput.addEventListener('change', function (e) {
+          if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
+        });
+      }
+
+      if (cameraInput) {
+        cameraInput.addEventListener('change', function (e) {
+          if (e.target.files && e.target.files[0]) processImage(e.target.files[0]);
+        });
+      }
+
+      if (dropZone) {
+        dropZone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          dropZone.classList.add('dragover');
+        });
+        dropZone.addEventListener('dragleave', function () {
+          dropZone.classList.remove('dragover');
+        });
+        dropZone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dropZone.classList.remove('dragover');
+          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            processImage(e.dataTransfer.files[0]);
+          }
+        });
+      }
+
+      window.addEventListener('paste', function (e) {
+        var items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].type.indexOf('image/') === 0) {
+            var blob = items[i].getAsFile();
+            if (blob) processImage(blob);
+            break;
           }
         }
-        if (sideBlue > total * 0.04) return '😂';
-        if (topRed > total * 0.05) return '😍';
-        if (lowerRed > total * 0.045) return '😄';
-        return '😊';
+      });
+
+      if (langSelect) {
+        langSelect.addEventListener('change', function () {
+          if (lastFile) processImage(lastFile);
+        });
       }
 
-      if (red / colored > 0.50) {
-        const topCenterIdx = (Math.floor(h * 0.22) * w + Math.floor(w * 0.5)) * 4;
-        const rTop = imgData[topCenterIdx], gTop = imgData[topCenterIdx + 1];
-        const isTopNotRed = !(rTop > 150 && gTop < 90);
-        return isTopNotRed ? '❤️' : '🔥';
+      function classifyEmojiFromCanvas(ctx, x, y, w, h) {
+        if (w < 10 || h < 10 || w > 180 || h > 180) return null;
+        var ratio = w / h;
+        if (ratio < 0.72 || ratio > 1.38) return null;
+
+        var imgData = ctx.getImageData(x, y, w, h).data;
+        var total = 0, colored = 0, yellow = 0, red = 0, blue = 0, green = 0, orange = 0;
+
+        for (var i = 0; i < imgData.length; i += 4) {
+          var r = imgData[i], g = imgData[i + 1], b = imgData[i + 2], a = imgData[i + 3];
+          if (a < 128) continue;
+          total++;
+          var max = Math.max(r, g, b);
+          var min = Math.min(r, g, b);
+          var sat = max === 0 ? 0 : (max - min) / max;
+
+          if (sat > 0.28 && max > 75) {
+            colored++;
+            if (r > 170 && g > 140 && b < 110) yellow++;
+            else if (r > 165 && g >= 75 && g <= 155 && b < 90) orange++;
+            else if (r > 155 && g < 85 && b < 95) red++;
+            else if (b > 145 && b > r + 35 && b > g + 15) blue++;
+            else if (g > 135 && g > r + 25 && g > b + 25) green++;
+          }
+        }
+
+        if (total === 0 || colored / total < 0.22) return null;
+
+        if (yellow / colored > 0.45) {
+          var lowerRed = 0, sideBlue = 0, topRed = 0;
+          for (var py = 0; py < h; py++) {
+            for (var px = 0; px < w; px++) {
+              var idx = (py * w + px) * 4;
+              var pr = imgData[idx], pg = imgData[idx + 1], pb = imgData[idx + 2];
+              if (py > h * 0.5 && pr > 150 && pg < 95 && pb < 105) lowerRed++;
+              if (py < h * 0.45 && pr > 160 && pg < 85 && pb < 85) topRed++;
+              if (py > h * 0.35 && pb > 145 && pb > pr + 30) sideBlue++;
+            }
+          }
+          if (sideBlue > total * 0.04) return '\uD83D\uDE02';
+          if (topRed > total * 0.05) return '\uD83D\uDE0D';
+          if (lowerRed > total * 0.045) return '\uD83D\uDE04';
+          return '\uD83D\uDE0A';
+        }
+
+        if (red / colored > 0.50) {
+          var topCenterIdx = (Math.floor(h * 0.22) * w + Math.floor(w * 0.5)) * 4;
+          var rTop = imgData[topCenterIdx], gTop = imgData[topCenterIdx + 1];
+          var isTopNotRed = !(rTop > 150 && gTop < 90);
+          return isTopNotRed ? '\u2764\uFE0F' : '\uD83D\uDD25';
+        }
+
+        if (orange / colored > 0.45) return '\uD83D\uDD25';
+        if (green / colored > 0.45) return '\u2705';
+        if (blue / colored > 0.45) return '\uD83D\uDC99';
+
+        return null;
       }
 
-      if (orange / colored > 0.45) return '🔥';
-      if (green / colored > 0.45) return '✅';
-      if (blue / colored > 0.45) return '💙';
+      function preprocessImage(file) {
+        return new Promise(function (resolve, reject) {
+          var img = new Image();
+          var url = URL.createObjectURL(file);
+          img.onload = function () {
+            var maxDim = 2000;
+            var w = img.width;
+            var h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, w, h);
+            URL.revokeObjectURL(url);
+            resolve({
+              dataUrl: canvas.toDataURL('image/jpeg', 0.94),
+              ctx: ctx
+            });
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error('فشل تحميل الصورة'));
+          };
+          img.src = url;
+        });
+      }
 
-      return null;
-    }
+      function buildTextWithEmojis(data, ctx) {
+        if (!data || !data.lines || data.lines.length === 0) {
+          return ((data && data.text) || '').trim();
+        }
 
-    function preprocessImage(file) {
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-          const maxDim = 2000;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
+        var outputLines = [];
+        for (var i = 0; i < data.lines.length; i++) {
+          var line = data.lines[i];
+          if (!line.words || line.words.length === 0) {
+            if (line.text && line.text.trim()) outputLines.push(line.text.trim());
+            continue;
+          }
+
+          var tokens = [];
+          for (var j = 0; j < line.words.length; j++) {
+            var word = line.words[j];
+            var raw = (word.text || '').trim();
+            var bbox = word.bbox;
+            var conf = word.confidence || 0;
+
+            var isGarbageSymbol = raw.length <= 3 && (conf < 58 || /^[^\w\u0600-\u06FF\s]+$/.test(raw));
+            if (bbox && isGarbageSymbol && ctx) {
+              var pad = 2;
+              var x = Math.max(0, bbox.x0 - pad);
+              var y = Math.max(0, bbox.y0 - pad);
+              var w = Math.min(ctx.canvas.width - x, (bbox.x1 - bbox.x0) + pad * 2);
+              var h = Math.min(ctx.canvas.height - y, (bbox.y1 - bbox.y0) + pad * 2);
+              var detectedEmoji = classifyEmojiFromCanvas(ctx, x, y, w, h);
+              if (detectedEmoji) {
+                tokens.push(detectedEmoji);
+                continue;
+              }
+            }
+
+            if (raw) tokens.push(raw);
+          }
+
+          var joined = tokens.join(' ').replace(/\s+([،.؟!:؛])/g, '$1').trim();
+          if (joined) outputLines.push(joined);
+        }
+
+        return outputLines.join('\n').trim();
+      }
+
+      function processImage(file) {
+        lastFile = file;
+        statusBar.style.display = 'block';
+        statusText.textContent = 'جاري تجهيز الصورة...';
+        statusPct.textContent = '0%';
+        progressFill.style.width = '0%';
+
+        preprocessImage(file).then(function (prep) {
+          previewImg.src = prep.dataUrl;
+          previewBox.style.display = 'block';
+
+          if (typeof Tesseract === 'undefined') {
+            statusBar.style.display = 'none';
+            showToast('تعذر تحميل محرك القراءة، تأكد من الاتصال بالإنترنت', 'error');
+            return;
+          }
+
+          return Tesseract.recognize(prep.dataUrl, langSelect.value, {
+            logger: function (m) {
+              if (m.status === 'recognizing text') {
+                var pct = Math.round((m.progress || 0) * 100);
+                statusText.textContent = 'جاري استخراج النص والرموز...';
+                statusPct.textContent = pct + '%';
+                progressFill.style.width = pct + '%';
+              } else if (m.status) {
+                statusText.textContent = 'جاري تحميل محرك القراءة...';
+              }
+            }
+          }).then(function (result) {
+            var text = buildTextWithEmojis(result.data, prep.ctx);
+            outputText.value = text;
+            extractLinks(text);
+            statusBar.style.display = 'none';
+
+            if (text) {
+              showToast('تم استخراج النص بنجاح', 'success');
             } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
+              showToast('لم يتم العثور على نص واضح في الصورة', 'error');
             }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(img, 0, 0, w, h);
-          URL.revokeObjectURL(url);
-          resolve({
-            dataUrl: canvas.toDataURL('image/jpeg', 0.94),
-            canvas,
-            ctx
           });
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error('فشل تحميل الصورة'));
-        };
-        img.src = url;
-      });
-    }
-
-    function buildTextWithEmojis(data, ctx) {
-      if (!data.lines || data.lines.length === 0) {
-        return (data.text || '').trim();
-      }
-
-      const outputLines = [];
-      for (const line of data.lines) {
-        if (!line.words || line.words.length === 0) {
-          if (line.text && line.text.trim()) outputLines.push(line.text.trim());
-          continue;
-        }
-
-        const tokens = [];
-        for (const word of line.words) {
-          const raw = (word.text || '').trim();
-          const bbox = word.bbox;
-          const conf = word.confidence || 0;
-
-          const isGarbageSymbol = raw.length <= 3 && (conf < 58 || /^[^\w؀-ۿ\s]+$/.test(raw));
-          if (bbox && isGarbageSymbol && ctx) {
-            const pad = 2;
-            const x = Math.max(0, bbox.x0 - pad);
-            const y = Math.max(0, bbox.y0 - pad);
-            const w = Math.min(ctx.canvas.width - x, (bbox.x1 - bbox.x0) + pad * 2);
-            const h = Math.min(ctx.canvas.height - y, (bbox.y1 - bbox.y0) + pad * 2);
-            const detectedEmoji = classifyEmojiFromCanvas(ctx, x, y, w, h);
-            if (detectedEmoji) {
-              tokens.push(detectedEmoji);
-              continue;
-            }
-          }
-
-          if (raw) tokens.push(raw);
-        }
-
-        const joined = tokens.join(' ').replace(/\s+([،.؟!:؛])/g, '$1').trim();
-        if (joined) outputLines.push(joined);
-      }
-
-      return outputLines.join('
-').trim();
-    }
-
-    async function processImage(file) {
-      lastFile = file;
-      statusBar.style.display = 'block';
-      statusText.textContent = 'جاري تجهيز الصورة...';
-      statusPct.textContent = '0%';
-      progressFill.style.width = '0%';
-
-      try {
-        const { dataUrl, ctx } = await preprocessImage(file);
-        previewImg.src = dataUrl;
-        previewBox.style.display = 'block';
-
-        const lang = langSelect.value;
-        const result = await Tesseract.recognize(dataUrl, lang, {
-          logger: m => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.round((m.progress || 0) * 100);
-              statusText.textContent = 'جاري استخراج النص والرموز...';
-              statusPct.textContent = pct + '%';
-              progressFill.style.width = pct + '%';
-            } else if (m.status) {
-              statusText.textContent = 'جاري تحميل محرك القراءة...';
-            }
-          }
+        }).catch(function () {
+          statusBar.style.display = 'none';
+          showToast('حدث خطأ أثناء المعالجة، تأكد من الاتصال بالإنترنت', 'error');
         });
+      }
 
-        const text = buildTextWithEmojis(result.data, ctx);
-        outputText.value = text;
-        extractLinks(text);
-        statusBar.style.display = 'none';
-
-        if (text) {
-          showToast('تم استخراج النص بنجاح', 'success');
-        } else {
-          showToast('لم يتم العثور على نص واضح في الصورة', 'error');
+      function extractLinks(text) {
+        var regex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
+        var matches = text.match(regex);
+        linksList.innerHTML = '';
+        if (!matches || matches.length === 0) {
+          linksBox.style.display = 'none';
+          return;
         }
-      } catch (err) {
-        statusBar.style.display = 'none';
-        showToast('حدث خطأ أثناء المعالجة، تأكد من الاتصال بالإنترنت', 'error');
+        var unique = Array.from(new Set(matches));
+        unique.forEach(function (link) {
+          var row = document.createElement('div');
+          row.className = 'link-item';
+          var span = document.createElement('span');
+          span.textContent = link;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-real btn-real-dark';
+          btn.style.padding = '5px 11px';
+          btn.style.fontSize = '12px';
+          btn.textContent = 'نسخ';
+          btn.onclick = function () { copyText(link); };
+          row.appendChild(span);
+          row.appendChild(btn);
+          linksList.appendChild(row);
+        });
+        linksBox.style.display = 'block';
       }
-    }
 
-    function extractLinks(text) {
-      const regex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
-      const matches = text.match(regex);
-      linksList.innerHTML = '';
-      if (!matches || matches.length === 0) {
-        linksBox.style.display = 'none';
-        return;
+      function copyText(str) {
+        if (!str) {
+          showToast('لا يوجد نص لنسخه', 'error');
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(function () {
+            showToast('تم النسخ إلى الحافظة', 'success');
+          }).catch(function () {
+            fallbackCopy();
+          });
+        } else {
+          fallbackCopy();
+        }
       }
-      const unique = [...new Set(matches)];
-      unique.forEach(link => {
-        const row = document.createElement('div');
-        row.className = 'link-item';
-        const span = document.createElement('span');
-        span.textContent = link;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn-real btn-real-dark';
-        btn.style.padding = '5px 11px';
-        btn.style.fontSize = '12px';
-        btn.textContent = 'نسخ';
-        btn.onclick = () => copyText(link);
-        row.appendChild(span);
-        row.appendChild(btn);
-        linksList.appendChild(row);
-      });
-      linksBox.style.display = 'block';
-    }
 
-    async function copyText(str) {
-      if (!str) {
-        showToast('لا يوجد نص لنسخه', 'error');
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(str);
-        showToast('تم النسخ إلى الحافظة', 'success');
-      } catch {
+      function fallbackCopy() {
         outputText.select();
         document.execCommand('copy');
         showToast('تم النسخ', 'success');
       }
-    }
 
-    copyBtn.addEventListener('click', () => copyText(outputText.value));
-
-    downloadBtn.addEventListener('click', () => {
-      const text = outputText.value;
-      if (!text) {
-        showToast('لا يوجد نص لحفظه', 'error');
-        return;
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function () {
+          copyText(outputText.value);
+        });
       }
-      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'extracted-text.txt';
-      a.click();
-    });
 
-    clearBtn.addEventListener('click', () => {
-      outputText.value = '';
-      previewBox.style.display = 'none';
-      linksBox.style.display = 'none';
-      statusBar.style.display = 'none';
-      lastFile = null;
-    });
+      if (downloadBtn) {
+        downloadBtn.addEventListener('click', function () {
+          var text = outputText.value;
+          if (!text) {
+            showToast('لا يوجد نص لحفظه', 'error');
+            return;
+          }
+          var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'extracted-text.txt';
+          a.click();
+        });
+      }
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+          outputText.value = '';
+          previewBox.style.display = 'none';
+          linksBox.style.display = 'none';
+          statusBar.style.display = 'none';
+          lastFile = null;
+        });
+      }
+    })();
   </script>
 </body>
 </html>
